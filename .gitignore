@@ -6,7 +6,6 @@ simulation/
 logs/
 
 # CRY library (third-party)
-cry/
 
 # Analysis outputs
 analysis/*.log
