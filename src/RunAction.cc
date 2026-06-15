@@ -23,8 +23,12 @@ RunAction::~RunAction() {
 void RunAction::BeginOfRunAction(const G4Run*) {
 #ifndef MUONEXP2_VIS_ONLY
     const auto& sim = fConfig.Simulation();
-    // Determine output path: use config path relative to cwd
+    // Resolve output path: relative → prepend $MUON_EXP2_DIR, absolute → as-is
     std::string fname = sim.outputFileName;
+    if (!fname.empty() && fname[0] != '/') {
+        const char* base = std::getenv("MUON_EXP2_DIR");
+        if (base) fname = std::string(base) + "/" + fname;
+    }
     if (fname.find(".root") == std::string::npos) fname += ".root";
 
     // Auto-create parent directory

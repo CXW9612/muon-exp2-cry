@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # ── Options ──
-option(MUONEXP2_VIS_ONLY "Build for interactive visualization only (no ROOT output)" ON)
+option(MUONEXP2_VIS_ONLY "Build for interactive visualization only (no ROOT output)" OFF)
 
 find_package(Geant4 REQUIRED ui_all vis_all)
 find_package(nlohmann_json REQUIRED)
