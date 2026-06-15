@@ -31,7 +31,7 @@ include_directories(${PROJECT_SOURCE_DIR}/include)
 
 file(GLOB SOURCES CONFIGURE_DEPENDS "src/*.cc" "src/*.cpp")
 
-add_executable(muon_exp2 main.cc ${SOURCES})
+add_executable(muon_exp2 src/main.cc ${SOURCES})
 target_link_libraries(muon_exp2
     ${Geant4_LIBRARIES}
     nlohmann_json::nlohmann_json
