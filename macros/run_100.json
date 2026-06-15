@@ -1,0 +1,87 @@
+{
+  "simulation": {
+    "numberOfEvents": 100,
+    "randomSeed": 42,
+    "verboseLevel": 2,
+    "outputFileName": "simulation/muon_exp2.root",
+    "interactive": false
+  },
+  "world": {
+    "size": [
+      10.0,
+      10.0,
+      5.0
+    ],
+    "material": "G4_AIR"
+  },
+  "layer": {
+    "n_plates": 6,
+    "plate_thickness": 0.15,
+    "gap": [
+      22.5,
+      30.0,
+      22.5,
+      22.5,
+      22.5
+    ],
+    "leg": [
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0
+    ],
+    "length": [
+      130,
+      130,
+      130,
+      130,
+      140,
+      150
+    ],
+    "is_scintillator": [
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "strip_gap": 0.0
+  },
+  "target": {
+    "material": "G4_Galactic",
+    "size": [
+      60.0,
+      60.0,
+      15.0
+    ]
+  },
+  "shield": {
+    "enabled": true,
+    "material": "G4_STAINLESS-STEEL",
+    "thickness": 5.0
+  },
+  "physics": {
+    "list": "FTFP_BERT",
+    "bias_enabled": false,
+    "bias_factor": 1.0
+  },
+  "generator": {
+    "type": "cry",
+    "cry_date": "4-24-2025",
+    "cry_altitude": 0,
+    "cry_latitude": 31.23,
+    "cry_nParticlesMin": 1,
+    "cry_nParticlesMax": 2,
+    "cry_returnMuons": 1,
+    "cry_returnElectrons": 0,
+    "cry_returnProtons": 0,
+    "cry_returnNeutrons": 0,
+    "cry_returnGammas": 0,
+    "cry_returnPions": 0,
+    "cry_returnKaons": 0,
+    "cry_subboxLength": 1.0
+  }
+}

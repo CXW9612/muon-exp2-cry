@@ -1,0 +1,11 @@
+Universe   = vanilla
+Executable = /home/wuchonghao/muon_exp2_cry/jobs/sub_1M.sh
+Arguments  = 
+Log        = /lustre/collider/wuchonghao/muon_exp/simulation/logs/job_1M.log
+Output     = /lustre/collider/wuchonghao/muon_exp/simulation/logs/job_1M.out
+Error      = /lustre/collider/wuchonghao/muon_exp/simulation/logs/job_1M.err
+request_CPUs = 4
+request_memory = 4096
+getenv=False
+should_transfer_files = NO
+Queue

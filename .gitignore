@@ -1,0 +1,33 @@
+# Build artifacts
+build/
+
+# Large data files
+simulation/
+logs/
+
+# CRY library (third-party)
+cry/
+
+# Analysis outputs
+analysis/*.log
+analysis/*.pdf
+analysis/plots/
+
+# Editor/OS files
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Compiled objects
+*.o
+*.so
+*.dylib
+
+# ROOT dictionary files
+*_rdict.pcm
+*.rootmap
+
+# IDE
+.vscode/
+.idea/
