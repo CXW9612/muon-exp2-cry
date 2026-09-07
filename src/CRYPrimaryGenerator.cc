@@ -6,8 +6,9 @@
 #include "Randomize.hh"
 #include <iostream>
 
-CRYPrimaryGenerator::CRYPrimaryGenerator(const std::string& setupString)
+CRYPrimaryGenerator::CRYPrimaryGenerator(const std::string& setupString, double zOffset)
     : fInitialized(false)
+    , fZOffset(zOffset)
 {
     fParticleGun = new G4ParticleGun();
     fParticleTable = G4ParticleTable::GetParticleTable();
@@ -72,7 +73,7 @@ void CRYPrimaryGenerator::GeneratePrimaries(G4Event* anEvent)
             fParticleTable->FindParticle(pdgId));
         fParticleGun->SetParticleEnergy(ke_MeV * MeV);
         fParticleGun->SetParticlePosition(
-            G4ThreeVector(x_m * m, y_m * m, (z_m + 2.0) * m));
+            G4ThreeVector(x_m * m, y_m * m, (z_m + fZOffset) * m));
         fParticleGun->SetParticleMomentumDirection(
             G4ThreeVector(u, v, w));
         fParticleGun->SetParticleTime(cryP->t());

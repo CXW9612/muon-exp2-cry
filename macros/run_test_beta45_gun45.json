@@ -1,0 +1,90 @@
+{
+  "simulation": {
+    "numberOfEvents": 100000,
+    "randomSeed": 44,
+    "verboseLevel": 0,
+    "outputFileName": "/lustre/collider/wuchonghao/muon_exp/test/muon_exp2_100k_beta45_gun45.root",
+    "interactive": false
+  },
+  "world": {
+    "size": [
+      10.0,
+      10.0,
+      5.0
+    ],
+    "material": "G4_AIR"
+  },
+  "layer": {
+    "n_plates": 6,
+    "plate_thickness": 0.15,
+    "gap": [
+      20.0,
+      20.0,
+      20.0,
+      20.0,
+      20.0
+    ],
+    "leg": [
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0,
+      2.0
+    ],
+    "length": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "is_scintillator": [
+      true,
+      true,
+      false,
+      true,
+      true,
+      true
+    ],
+    "strip_gap": 0.0,
+    "strip_height": 1.0,
+    "strip_shape": "triangle"
+  },
+  "target": {
+    "material": "G4_Galactic",
+    "size": [
+      60.0,
+      60.0,
+      1.0
+    ]
+  },
+  "shield": {
+    "enabled": false,
+    "material": "G4_Galactic",
+    "thickness": 1.0
+  },
+  "physics": {
+    "list": "FTFP_BERT",
+    "bias_enabled": false,
+    "bias_factor": 1.0,
+    "enable_trident": false
+  },
+  "generator": {
+    "type": "gun",
+    "particle": "mu-",
+    "energy": 3.0,
+    "position": [
+      0.0,
+      0.0,
+      2.5
+    ],
+    "direction": [
+      0.7071067811865475,
+      0.0,
+      -0.7071067811865476
+    ],
+    "gun_xy_half": 50.0
+  }
+}

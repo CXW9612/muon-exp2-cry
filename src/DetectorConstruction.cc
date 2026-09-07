@@ -13,6 +13,8 @@
 #include <G4VisAttributes.hh>
 #include <G4SDManager.hh>
 #include <G4Colour.hh>
+#include <G4LogicalVolumeStore.hh>
+#include "BOptrMultiParticleChangeCrossSection.hh"
 
 DetectorConstruction::DetectorConstruction() {}
 DetectorConstruction::~DetectorConstruction() {}
@@ -92,7 +94,9 @@ G4VPhysicalVolume* DetectorConstruction::Construct() {
             BuildScintillatorDoubleLayer(worldLV, scintMat,
                 "Layer" + std::to_string(iP), zScint,
                 scintIdx, length, leg,
-                lyr.strip_gap * cm);
+                lyr.strip_gap * cm,
+                lyr.strip_height * cm,
+                lyr.strip_shape);
         } else {
             // ── Lead block (target material, size from config) ──
             const auto& tgt = cfg.target;
@@ -132,129 +136,167 @@ G4VPhysicalVolume* DetectorConstruction::Construct() {
     }
 
     G4cout << "[DetectorConstruction] Total plates: " << lyr.n_plates << G4endl;
+    // Biasing: attach muon trident bias operator to target volume
+    if (fConfig.Physics().bias_enabled) {
+        G4LogicalVolume* targetLV = G4LogicalVolumeStore::GetInstance()->GetVolume("Target_2_LV");
+        if (targetLV) {
+            auto* bias = new BOptrMultiParticleChangeCrossSection("muToMuonPairProd");
+            bias->AddParticle("mu-", 1e100, 0.0, "muToMuonPairProd");
+            bias->AddParticle("mu+", 1e100, 0.0, "muToMuonPairProd");
+            bias->AttachTo(targetLV);
+            G4cout << "[DetectorConstruction] Bias attached to Target_2, factor=1e100" << G4endl;
+        } else {
+            G4cout << "[DetectorConstruction] WARNING: Target_2 not found, bias not attached" << G4endl;
+        }
+    }
+
     return worldPhys_;
 }
 
 void DetectorConstruction::BuildScintillatorDoubleLayer(
     G4LogicalVolume* motherLV, G4Material* scintMat,
     const G4String& name, double zTop,
-    int layerId, double stripLength, double /*leg*/, double /*stripGap*/)
+    int layerId, double stripLength, double leg, double stripGap, double stripHeight,
+    const std::string& stripShape)
 {
     const G4bool checkOverlaps = false;
 
-    double base   = 20.0 * mm;
-    double height = 10.0 * mm;
-    double pitch  = 22.0 * mm;
-    double rowOff = 11.0 * mm;
+    double height = stripHeight;
+
+    bool isRect = (stripShape == "rectangle");
+
+    double base  = isRect ? 10.0 * mm : leg;
+    double pitch = isRect ? base : (base + 2.0 * stripGap);
 
     int nPerRow = std::max(2, (int)(stripLength / pitch));
     if (nPerRow % 2 != 0) nPerRow++;
     double cIdx = 0.5 * (nPerRow - 1);
 
-    // ── G4Trd solids: triangle prism, strips along Y ──
-    //   solidUp: apex at +Z (dx 10→0), solidDn: apex at -Z (dx 0→10)
-    auto* solidUp = new G4Trd(name + "_up",
-        base/2, 0*mm,              // dx1,dx2 — X tapers to point
-        stripLength/2, stripLength/2,  // dy1,dy2 — uniform along Y
-        height/2);                 // dz — half height
-    auto* solidDn = new G4Trd(name + "_down",
-        0*mm, base/2,              // dx1,dx2 — point tapers to base
-        stripLength/2, stripLength/2,
-        height/2);
+    // ── Solids ──
+    G4VSolid *solidX = nullptr, *solidY = nullptr;
+    G4RotationMatrix* rotY = nullptr;
 
-    // ── Y sub-layer: strips along X, triangles in YZ ──
-    //   rotateZ(90°): local X→Y, Y→-X → taper in Y, uniform in X
-    auto* rotY = new G4RotationMatrix();
-    rotY->rotateZ(90.*deg);
+    if (isRect) {
+        // Rectangular bars: X strip = G4Box(10mm, stripLength/2, 5mm)
+        solidX = new G4Box(name + "_bar",
+            base/2, stripLength/2, height/2);  // dx,dy,dz half-lengths
+        // Y strips: same bar, rotated 90° around Z so cross-section is in YZ
+        solidY = new G4Box(name + "_bar_Y",
+            stripLength/2, base/2, height/2);  // dx,dy,dz (long in X, cross in YZ)
+    } else {
+        // Triangular strips
+        solidX = new G4Trd(name + "_up",
+            base/2, 0*mm, stripLength/2, stripLength/2, height/2);
+        solidY = new G4Trd(name + "_up_Y",
+            base/2, 0*mm, stripLength/2, stripLength/2, height/2);
+        rotY = new G4RotationMatrix();
+        rotY->rotateZ(90.*deg);
+    }
 
     double zY = zTop + height/2;
-    int yBase = layerId * 10000 + 1;   // Y sub-layer: 10001, 20001, ...
+    int yBase = layerId * 10000 + 1;
     int yIdx = 0;
 
+    // ── Y sub-layer ──
     for (int i = 0; i < nPerRow; i++) {
         double off = (i - cIdx) * pitch;
 
-        // Row 1 — apex up (y = off)
-        auto* lv1 = new G4LogicalVolume(solidUp, scintMat,
-            name + "_Y1_" + std::to_string(i) + "_LV");
-        lv1->SetVisAttributes(new G4VisAttributes(G4Colour(1.0, 0.6, 0.2, 0.9)));
-        new G4PVPlacement(rotY, G4ThreeVector(0, off, zY), lv1,
-            name + "_Y1_" + std::to_string(i), motherLV,
-            false, yBase + yIdx, checkOverlaps);
-        layerLVs_.push_back(lv1);
-        yIdx++;
+        if (isRect) {
+            auto* lv = new G4LogicalVolume(solidY, scintMat,
+                name + "_Y_" + std::to_string(i) + "_LV");
+            lv->SetVisAttributes(new G4VisAttributes(G4Colour(0.2, 0.8, 0.3, 0.9)));
+            new G4PVPlacement(nullptr, G4ThreeVector(0, off, zY), lv,
+                name + "_Y_" + std::to_string(i), motherLV,
+                false, yBase + yIdx, checkOverlaps);
+            layerLVs_.push_back(lv);
+            yIdx++;
+        } else {
+            // Triangle: row 1 apex up, row 2 apex down
+            double rowOff = 0.5 * pitch;
+            auto* lv1 = new G4LogicalVolume(solidY, scintMat,
+                name + "_Y1_" + std::to_string(i) + "_LV");
+            lv1->SetVisAttributes(new G4VisAttributes(G4Colour(1.0, 0.6, 0.2, 0.9)));
+            new G4PVPlacement(rotY, G4ThreeVector(0, off, zY), lv1,
+                name + "_Y1_" + std::to_string(i), motherLV,
+                false, yBase + yIdx, checkOverlaps);
+            layerLVs_.push_back(lv1); yIdx++;
 
-        // Row 2 — apex down (y = off + rowOff)
-        auto* lv2 = new G4LogicalVolume(solidDn, scintMat,
-            name + "_Y2_" + std::to_string(i) + "_LV");
-        lv2->SetVisAttributes(new G4VisAttributes(G4Colour(0.9, 0.3, 0.3, 0.9)));
-        new G4PVPlacement(rotY, G4ThreeVector(0, off + rowOff, zY), lv2,
-            name + "_Y2_" + std::to_string(i), motherLV,
-            false, yBase + yIdx, checkOverlaps);
-        layerLVs_.push_back(lv2);
-        yIdx++;
+            auto* lv2 = new G4LogicalVolume(
+                new G4Trd(name + "_down", 0*mm, base/2, stripLength/2, stripLength/2, height/2),
+                scintMat, name + "_Y2_" + std::to_string(i) + "_LV");
+            lv2->SetVisAttributes(new G4VisAttributes(G4Colour(0.9, 0.3, 0.3, 0.9)));
+            new G4PVPlacement(rotY, G4ThreeVector(0, off + rowOff, zY), lv2,
+                name + "_Y2_" + std::to_string(i), motherLV,
+                false, yBase + yIdx, checkOverlaps);
+            layerLVs_.push_back(lv2); yIdx++;
+        }
     }
 
-    // ── Extra apex-up strip at positive edge (outermost is apex-down) ──
-    {
+    // Extra strip at positive edge (triangle only)
+    if (!isRect) {
+        double rowOff = 0.5 * pitch;
         double offExtra = (cIdx + 1.0) * pitch;
-        auto* lvExtra = new G4LogicalVolume(solidUp, scintMat,
-            name + "_Y_extra_LV");
+        auto* lvExtra = new G4LogicalVolume(solidY, scintMat, name + "_Y_extra_LV");
         lvExtra->SetVisAttributes(new G4VisAttributes(G4Colour(1.0, 0.6, 0.2, 0.9)));
         new G4PVPlacement(rotY, G4ThreeVector(0, offExtra, zY), lvExtra,
-            name + "_Y_extra", motherLV,
-            false, yBase + yIdx, checkOverlaps);
-        layerLVs_.push_back(lvExtra);
-        yIdx++;
+            name + "_Y_extra", motherLV, false, yBase + yIdx, checkOverlaps);
+        layerLVs_.push_back(lvExtra); yIdx++;
     }
 
-    // ── X sub-layer: strips along Y, triangles in XZ ──
-    double zX = zTop + height + height/2;  // above Y
-    int xBase = layerId * 1000 + 1;       // X sub-layer: 1001, 2001, ...
+    // ── X sub-layer ──
+    double zX = zTop + height + height/2;
+    int xBase = layerId * 1000 + 1;
     int xIdx = 0;
 
     for (int i = 0; i < nPerRow; i++) {
         double off = (i - cIdx) * pitch;
 
-        // Row 1 — apex up (x = off)
-        auto* lv1 = new G4LogicalVolume(solidUp, scintMat,
-            name + "_X1_" + std::to_string(i) + "_LV");
-        lv1->SetVisAttributes(new G4VisAttributes(G4Colour(0.2, 0.8, 0.3, 0.9)));
-        new G4PVPlacement(nullptr, G4ThreeVector(off, 0, zX), lv1,
-            name + "_X1_" + std::to_string(i), motherLV,
-            false, xBase + xIdx, checkOverlaps);
-        layerLVs_.push_back(lv1);
-        xIdx++;
+        if (isRect) {
+            auto* lv = new G4LogicalVolume(solidX, scintMat,
+                name + "_X_" + std::to_string(i) + "_LV");
+            lv->SetVisAttributes(new G4VisAttributes(G4Colour(0.3, 0.5, 0.9, 0.9)));
+            new G4PVPlacement(nullptr, G4ThreeVector(off, 0, zX), lv,
+                name + "_X_" + std::to_string(i), motherLV,
+                false, xBase + xIdx, checkOverlaps);
+            layerLVs_.push_back(lv);
+            xIdx++;
+        } else {
+            double rowOff = 0.5 * pitch;
+            auto* lv1 = new G4LogicalVolume(solidX, scintMat,
+                name + "_X1_" + std::to_string(i) + "_LV");
+            lv1->SetVisAttributes(new G4VisAttributes(G4Colour(0.2, 0.8, 0.3, 0.9)));
+            new G4PVPlacement(nullptr, G4ThreeVector(off, 0, zX), lv1,
+                name + "_X1_" + std::to_string(i), motherLV,
+                false, xBase + xIdx, checkOverlaps);
+            layerLVs_.push_back(lv1); xIdx++;
 
-        // Row 2 — apex down (x = off + rowOff)
-        auto* lv2 = new G4LogicalVolume(solidDn, scintMat,
-            name + "_X2_" + std::to_string(i) + "_LV");
-        lv2->SetVisAttributes(new G4VisAttributes(G4Colour(0.3, 0.5, 0.9, 0.9)));
-        new G4PVPlacement(nullptr, G4ThreeVector(off + rowOff, 0, zX), lv2,
-            name + "_X2_" + std::to_string(i), motherLV,
-            false, xBase + xIdx, checkOverlaps);
-        layerLVs_.push_back(lv2);
-        xIdx++;
+            auto* lv2 = new G4LogicalVolume(
+                new G4Trd(name + "_downX", 0*mm, base/2, stripLength/2, stripLength/2, height/2),
+                scintMat, name + "_X2_" + std::to_string(i) + "_LV");
+            lv2->SetVisAttributes(new G4VisAttributes(G4Colour(0.3, 0.5, 0.9, 0.9)));
+            new G4PVPlacement(nullptr, G4ThreeVector(off + rowOff, 0, zX), lv2,
+                name + "_X2_" + std::to_string(i), motherLV,
+                false, xBase + xIdx, checkOverlaps);
+            layerLVs_.push_back(lv2); xIdx++;
+        }
     }
 
-    // ── Extra apex-up strip at positive edge (outermost is apex-down) ──
-    {
+    if (!isRect) {
+        double rowOff = 0.5 * pitch;
         double offExtra = (cIdx + 1.0) * pitch;
-        auto* lvExtra = new G4LogicalVolume(solidUp, scintMat,
-            name + "_X_extra_LV");
+        auto* lvExtra = new G4LogicalVolume(solidX, scintMat, name + "_X_extra_LV");
         lvExtra->SetVisAttributes(new G4VisAttributes(G4Colour(0.2, 0.8, 0.3, 0.9)));
         new G4PVPlacement(nullptr, G4ThreeVector(offExtra, 0, zX), lvExtra,
-            name + "_X_extra", motherLV,
-            false, xBase + xIdx, checkOverlaps);
-        layerLVs_.push_back(lvExtra);
-        xIdx++;
+            name + "_X_extra", motherLV, false, xBase + xIdx, checkOverlaps);
+        layerLVs_.push_back(lvExtra); xIdx++;
     }
 
     G4cout << "[DetectorConstruction]   Scint " << name
            << "  zY=[" << (zY - height/2)/mm << "," << (zY + height/2)/mm << "] mm"
            << "  zX=[" << (zX - height/2)/mm << "," << (zX + height/2)/mm << "] mm"
            << "  base=" << base/mm << "mm h=" << height/mm
-           << "mm  strips=" << nPerRow << "+" << nPerRow << "+2extra" << G4endl;
+           << "mm  shape=" << stripShape
+           << "  strips=" << (isRect ? nPerRow : nPerRow*2) << G4endl;
 }
 
 void DetectorConstruction::ConstructSDandField() {

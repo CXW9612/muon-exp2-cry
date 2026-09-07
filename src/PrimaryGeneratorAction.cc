@@ -64,8 +64,16 @@ void PrimaryGeneratorAction::GeneratePrimaries(G4Event* event)
 
     fParticleGun->SetParticleDefinition(particle);
     fParticleGun->SetParticleEnergy(gen.energy * GeV);
+
+    // XY randomisation within [-gun_xy_half, +gun_xy_half]
+    double x = gen.position[0];
+    double y = gen.position[1];
+    if (gen.gun_xy_half > 0.0) {
+        x += (G4UniformRand() * 2.0 - 1.0) * gen.gun_xy_half;
+        y += (G4UniformRand() * 2.0 - 1.0) * gen.gun_xy_half;
+    }
     fParticleGun->SetParticlePosition(G4ThreeVector(
-        gen.position[0]*cm, gen.position[1]*cm, gen.position[2]*cm));
+        x*cm, y*cm, gen.position[2]*cm));
 
     G4ThreeVector dir(gen.direction[0], gen.direction[1], gen.direction[2]);
     fParticleGun->SetParticleMomentumDirection(dir.unit());

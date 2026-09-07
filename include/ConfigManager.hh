@@ -27,7 +27,9 @@ struct LayerConfig {
     std::vector<double> leg           = {2.0, 2.0, 2.0, 2.0, 2.0, 2.0}; // cm, triangle leg
     std::vector<double> length        = {130, 130, 130, 130, 140, 150};  // cm, strip length
     std::vector<bool> is_scintillator = {true, true, false, true, true, true};
-    double strip_gap                  = 0.1;                              // cm
+    double strip_gap                  = 0.1;                              // cm, extra half-gap between triangle rows
+    double strip_height              = 1.0;                              // cm
+    std::string strip_shape          = "triangle";                      // "triangle" or "rectangle"
 };
 
 struct TargetConfig {
@@ -45,6 +47,8 @@ struct PhysicsConfig {
     std::string list       = "FTFP_BERT";
     bool bias_enabled      = false;
     double bias_factor     = 1.0;
+    std::string bias_process = "muToMuonPairProd";
+    bool enable_trident    = false;   // muon trident (μ→μ μ⁺μ⁻) + e⁺e⁻ pair production
 };
 
 struct GeneratorConfig {
@@ -53,6 +57,7 @@ struct GeneratorConfig {
     double energy          = 10.0;        // GeV
     std::vector<double> position = {0.0, 0.0, 200.0};  // cm, above detector
     std::vector<double> direction = {0.0, 0.0, -1.0};  // downward
+    double gun_xy_half      = 0.0;   // cm, XY uniform half-width (0=no spread)
     // ── CRY-specific ──
     std::string cry_date          = "4-24-2025";
     double cry_altitude           = 0.0;
@@ -67,6 +72,7 @@ struct GeneratorConfig {
     int cry_returnPions           = 0;
     int cry_returnKaons           = 0;
     double cry_subboxLength       = 1.0;   // m
+    double cry_z_offset          = 2.0;   // m
 };
 
 struct GlobalConfig {

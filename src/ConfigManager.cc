@@ -44,6 +44,8 @@ void ConfigManager::ParseConfig(const json& j) {
         if (l.contains("leg"))              globalConfig_.layer.leg = l["leg"].get<std::vector<double>>();
         if (l.contains("length"))           globalConfig_.layer.length = l["length"].get<std::vector<double>>();
         if (l.contains("strip_gap"))        globalConfig_.layer.strip_gap = l["strip_gap"];
+        if (l.contains("strip_height"))    globalConfig_.layer.strip_height = l["strip_height"];
+        if (l.contains("strip_shape"))      globalConfig_.layer.strip_shape = l["strip_shape"];
         if (l.contains("is_scintillator")) {
             auto& is = l["is_scintillator"];
             globalConfig_.layer.is_scintillator.clear();
@@ -66,6 +68,7 @@ void ConfigManager::ParseConfig(const json& j) {
         if (p.contains("list"))         globalConfig_.physics.list = p["list"];
         if (p.contains("bias_enabled")) globalConfig_.physics.bias_enabled = p["bias_enabled"];
         if (p.contains("bias_factor"))  globalConfig_.physics.bias_factor = p["bias_factor"];
+        if (p.contains("enable_trident")) globalConfig_.physics.enable_trident = p["enable_trident"];
     }
     if (j.contains("generator")) {
         auto& g = j["generator"];
@@ -74,11 +77,21 @@ void ConfigManager::ParseConfig(const json& j) {
         if (g.contains("energy"))    globalConfig_.generator.energy = g["energy"];
         if (g.contains("position"))  globalConfig_.generator.position = g["position"].get<std::vector<double>>();
         if (g.contains("direction")) globalConfig_.generator.direction = g["direction"].get<std::vector<double>>();
+        if (g.contains("gun_xy_half")) globalConfig_.generator.gun_xy_half = g["gun_xy_half"];
         // CRY
         if (g.contains("cry_date"))          globalConfig_.generator.cry_date = g["cry_date"];
         if (g.contains("cry_altitude"))      globalConfig_.generator.cry_altitude = g["cry_altitude"];
         if (g.contains("cry_latitude"))      globalConfig_.generator.cry_latitude = g["cry_latitude"];
         if (g.contains("cry_nParticlesMin")) globalConfig_.generator.cry_nParticlesMin = g["cry_nParticlesMin"];
         if (g.contains("cry_nParticlesMax")) globalConfig_.generator.cry_nParticlesMax = g["cry_nParticlesMax"];
+        if (g.contains("cry_returnMuons"))   globalConfig_.generator.cry_returnMuons = g["cry_returnMuons"];
+        if (g.contains("cry_returnElectrons")) globalConfig_.generator.cry_returnElectrons = g["cry_returnElectrons"];
+        if (g.contains("cry_returnProtons")) globalConfig_.generator.cry_returnProtons = g["cry_returnProtons"];
+        if (g.contains("cry_returnNeutrons")) globalConfig_.generator.cry_returnNeutrons = g["cry_returnNeutrons"];
+        if (g.contains("cry_returnGammas"))  globalConfig_.generator.cry_returnGammas = g["cry_returnGammas"];
+        if (g.contains("cry_returnPions"))   globalConfig_.generator.cry_returnPions = g["cry_returnPions"];
+        if (g.contains("cry_returnKaons"))   globalConfig_.generator.cry_returnKaons = g["cry_returnKaons"];
+        if (g.contains("cry_subboxLength"))  globalConfig_.generator.cry_subboxLength = g["cry_subboxLength"];
+        if (g.contains("cry_z_offset"))    globalConfig_.generator.cry_z_offset = g["cry_z_offset"];
     }
 }

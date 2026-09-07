@@ -6,6 +6,8 @@
 #include <iostream>
 #include <iomanip>
 
+#include "ConfigManager.hh"
+
 #ifndef MUONEXP2_VIS_ONLY
 #include <G4VProcess.hh>
 std::vector<int>    SteppingAction::step_trackID;
@@ -61,21 +63,23 @@ void SteppingAction::UserSteppingAction(const G4Step* step) {
     step_copyNo.push_back(prePoint->GetPhysicalVolume()
                           ? prePoint->GetPhysicalVolume()->GetCopyNo() : -1);
 
-    // Log every step to terminal
-    auto pdg = track->GetParticleDefinition()->GetPDGEncoding();
-    auto proc = postPoint->GetProcessDefinedStep();
-    const char* procName = proc ? proc->GetProcessName().c_str() : "none";
-    std::cout << "Step " << track->GetCurrentStepNumber()
-              << " track=" << track->GetTrackID()
-              << " pdg=" << pdg
-              << " ke=" << std::fixed << std::setprecision(3) << (prePoint->GetKineticEnergy()/MeV) << " MeV"
-              << " edep=" << std::scientific << std::setprecision(2) << (step->GetTotalEnergyDeposit()/MeV) << " MeV"
-              << " len=" << std::fixed << std::setprecision(3) << (step->GetStepLength()/mm) << " mm"
-              << " pos=(" << std::fixed << std::setprecision(1) << (pos.x()/mm)
-              << "," << pos.y()/mm << "," << pos.z()/mm << ")"
-              << " vol=" << (prePoint->GetPhysicalVolume() ? prePoint->GetPhysicalVolume()->GetName() : "?")
-              << " proc=" << procName
-              << std::endl;
+    // Log every step to terminal (only when verbose > 0)
+    if (fConfig.Simulation().verboseLevel > 0) {
+        auto pdg = track->GetParticleDefinition()->GetPDGEncoding();
+        auto proc = postPoint->GetProcessDefinedStep();
+        const char* procName = proc ? proc->GetProcessName().c_str() : "none";
+        std::cout << "Step " << track->GetCurrentStepNumber()
+                  << " track=" << track->GetTrackID()
+                  << " pdg=" << pdg
+                  << " ke=" << std::fixed << std::setprecision(3) << (prePoint->GetKineticEnergy()/MeV) << " MeV"
+                  << " edep=" << std::scientific << std::setprecision(2) << (step->GetTotalEnergyDeposit()/MeV) << " MeV"
+                  << " len=" << std::fixed << std::setprecision(3) << (step->GetStepLength()/mm) << " mm"
+                  << " pos=(" << std::fixed << std::setprecision(1) << (pos.x()/mm)
+                  << "," << pos.y()/mm << "," << pos.z()/mm << ")"
+                  << " vol=" << (prePoint->GetPhysicalVolume() ? prePoint->GetPhysicalVolume()->GetName() : "?")
+                  << " proc=" << procName
+                  << std::endl;
+    }
 #else
     (void)step;
 #endif

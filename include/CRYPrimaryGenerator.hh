@@ -13,7 +13,7 @@
 
 class CRYPrimaryGenerator : public G4VUserPrimaryGeneratorAction {
 public:
-    CRYPrimaryGenerator(const std::string& setupString);
+    CRYPrimaryGenerator(const std::string& setupString, double zOffset = 2.0);
     ~CRYPrimaryGenerator() override;
 
     void GeneratePrimaries(G4Event* anEvent) override;
@@ -24,6 +24,7 @@ private:
     std::vector<CRYParticle*>* fVect;
     G4ParticleTable* fParticleTable;
     bool fInitialized;
+    double fZOffset;
 };
 
 #endif

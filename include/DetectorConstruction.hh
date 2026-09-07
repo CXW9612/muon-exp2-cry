@@ -24,7 +24,8 @@ private:
     void BuildScintillatorDoubleLayer(
         G4LogicalVolume* motherLV, G4Material* scintMat,
         const G4String& name, double zTop,
-        int layerId, double stripLength, double leg, double stripGap);
+        int layerId, double stripLength, double leg, double stripGap, double stripHeight,
+        const std::string& stripShape);
 };
 
 // Inline helper
